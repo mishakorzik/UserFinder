@@ -60,6 +60,21 @@ else
 fi
 }
 
+darkradar_IS() {
+printf "\e[1;92m[\e[0m\e[1;77m>\e[0m\e[1;92m] Checking username\e[0m\e[1;77m %s\e[0m\e[1;92m on Dark Radar infostealer logs: \e[0m\n" $username
+response=$(curl -s -G "https://api.darkradar.com/api/data" --data-urlencode "searchType=username" --data-urlencode "searchValue=$username")
+if [[ $(jq -r '.success' <<< "$response") != "true" ]]; then
+    printf "\e[1;77m[\e[0m\e[1;91m!\e[0m\e[1;77m] $(jq -r '.message // "Dark Radar request failed"' <<< "$response")\n\n"
+elif [[ $(jq -r '.data.found // false' <<< "$response") != "true" ]]; then
+    printf "\e[1;77m[\e[0m\e[1;92m+\e[0m\e[1;77m] No result found\n\n"
+else
+    printf "\e[1;77m[\e[0m\e[1;92m+\e[0m\e[1;77m] last seen        : $(jq -r '.data.lastSeen // "unknown"' <<< "$response")\n"
+    printf "\e[1;77m[\e[0m\e[1;92m+\e[0m\e[1;77m] stealer family   : $(jq -r '.data.stealerFamily // "unknown"' <<< "$response")\n"
+    printf "\e[1;77m[\e[0m\e[1;92m+\e[0m\e[1;77m] saved logins     : $(jq -r '.data.services // "unknown"' <<< "$response")\n"
+    printf "\n"
+fi
+}
+
 scanner() {
 
 printf "\e[1;92m[\e[0m\e[1;77m>\e[0m\e[1;92m] Checking username\e[0m\e[1;77m %s\e[0m\e[1;92m on social networks: \e[0m\n" $username
@@ -982,4 +997,5 @@ banner
 read -p $'\e[1;92m[\e[0m\e[1;77m>\e[0m\e[1;92m] Input Username:\e[0m ' username
 check_file
 global_IS
+darkradar_IS
 scanner
