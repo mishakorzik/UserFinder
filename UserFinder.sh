@@ -75,6 +75,26 @@ else
 fi
 }
 
+vantaprism_IS() {
+printf "\e[1;92m[\e[0m\e[1;77m>\e[0m\e[1;92m] Checking username\e[0m\e[1;77m %s\e[0m\e[1;92m on VantaPrism cybercrime intelligence: \e[0m\n" $username
+response=$(curl -s -G "https://api.vantaprism.io/v1/osint/username" --data-urlencode "value=$username")
+if ! jq -e '.data' >/dev/null 2>&1 <<< "$response"; then
+    message=$(jq -r '.error.message // empty' <<< "$response" 2>/dev/null)
+    printf "\e[1;77m[\e[0m\e[1;91m!\e[0m\e[1;77m] ${message:-VantaPrism request failed}\n\n"
+elif [[ $(jq -r '.data.machines | length' <<< "$response") -eq 0 ]]; then
+    printf "\e[1;77m[\e[0m\e[1;92m+\e[0m\e[1;77m] No result found\n\n"
+else
+    while IFS= read -r line; do
+        printf "\e[1;77m[\e[0m\e[1;92m+\e[0m\e[1;77m] date compromised : $(jq -r '.date_compromised // "unknown"' <<< "$line")\n"
+        printf "\e[1;77m[\e[0m\e[1;92m+\e[0m\e[1;77m] stealer family   : $(jq -r '.stealer_family // "unknown"' <<< "$line")\n"
+        printf "\e[1;77m[\e[0m\e[1;92m+\e[0m\e[1;77m] operating system : $(jq -r '.os // "unknown"' <<< "$line")\n"
+        printf "\e[1;77m[\e[0m\e[1;92m+\e[0m\e[1;77m] country          : $(jq -r '.country // "unknown"' <<< "$line")\n"
+        printf "\e[1;77m[\e[0m\e[1;92m+\e[0m\e[1;77m] saved logins     : $(jq -r '.credentials // "unknown"' <<< "$line")\n"
+        printf "\n"
+    done <<< "$(jq -c '.data.machines[]' <<< "$response")"
+fi
+}
+
 scanner() {
 
 printf "\e[1;92m[\e[0m\e[1;77m>\e[0m\e[1;92m] Checking username\e[0m\e[1;77m %s\e[0m\e[1;92m on social networks: \e[0m\n" $username
@@ -998,4 +1018,5 @@ read -p $'\e[1;92m[\e[0m\e[1;77m>\e[0m\e[1;92m] Input Username:\e[0m ' username
 check_file
 global_IS
 darkradar_IS
+vantaprism_IS
 scanner
